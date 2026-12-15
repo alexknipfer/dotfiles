@@ -239,27 +239,11 @@ $("h1").each(function() {
 	<array>
 		<dict>
 			<key>path</key>
-			<string>dash-apple-api://load?request_key=ls/documentation/corelocation</string>
+			<string>file://~/Library/Application%20Support/Dash/DocSets/CSS/CSS.docset/Contents/Resources/Documents/developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/link-parameters.html</string>
 			<key>platformImagePath</key>
-			<string>apple</string>
+			<string>css</string>
 			<key>title</key>
-			<string>Core Location</string>
-		</dict>
-		<dict>
-			<key>path</key>
-			<string>dash-apple-api://load?request_key=ls/documentation/swiftui/applying-custom-fonts-to-text#</string>
-			<key>platformImagePath</key>
-			<string>apple</string>
-			<key>title</key>
-			<string>Applying custom fonts to text</string>
-		</dict>
-		<dict>
-			<key>path</key>
-			<string>dash-apple-api://load?request_key=ls/documentation/swiftui</string>
-			<key>platformImagePath</key>
-			<string>apple</string>
-			<key>title</key>
-			<string>SwiftUI</string>
+			<string>link-parameters CSS property</string>
 		</dict>
 	</array>
 	<key>docsets</key>
