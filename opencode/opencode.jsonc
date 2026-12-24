@@ -1,10 +1,10 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "autoupdate": true,
-  "model": "anthropic/claude-sonnet-5.5",
-  "provider": {
+  "update": "auto",
+  "model": "vercel/deepseek/deepseek-v4.1-flash-1017",
+  "providers": {
     "vercel": {
-      "options": {
+      "settings": {
         "apiKey": "{env:VERCEL_AI_GATEWAY_API_KEY}"
       },
       "models": {
@@ -14,7 +14,7 @@
         "moonshotai/kimi-k2.5": {
           "name": "Kimi K2.5"
         },
-        "deepseek/deepseek-v4.1-flash": {
+        "deepseek/deepseek-v4.1-flash-1017": {
           "name": "DeepSeek v4.1 Flash"
         }
       }
