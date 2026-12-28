@@ -1,0 +1,192 @@
+#!/usr/bin/env bash
+
+# Sets up a Debian/Ubuntu server. Safe to re-run: existing files are never
+# overwritten, and anything already installed is skipped.
+#
+# Usage: ./install/linux [--skip-system]
+#   --skip-system  skip the steps that need sudo (apt packages, login shell)
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+DOTFILES=$(pwd -P)
+
+packages=(
+  build-essential
+  curl
+  fzf
+  git
+  jq
+  lazygit
+  ripgrep
+  tmux
+  unzip
+  wget
+  zsh
+)
+
+info () {
+  printf "  [ \033[00;34m..\033[0m ] %s\n" "$1"
+}
+
+warn () {
+  printf "  [\033[0;33mWARN\033[0m] %s\n" "$1"
+}
+
+success () {
+  printf "  [ \033[00;32mOK\033[0m ] %s\n" "$1"
+}
+
+fail () {
+  printf "  [\033[0;31mFAIL\033[0m] %s\n" "$1" >&2
+  exit 1
+}
+
+install_packages () {
+  local package missing=()
+
+  for package in "${packages[@]}"; do
+    if ! dpkg-query -W -f='${Status}' "$package" 2> /dev/null | grep -q 'install ok installed'; then
+      missing+=("$package")
+    fi
+  done
+
+  if [ ${#missing[@]} -eq 0 ]; then
+    success 'apt packages already installed'
+    return
+  fi
+
+  info "installing apt packages: ${missing[*]}"
+  sudo apt-get update
+  sudo apt-get install -y "${missing[@]}"
+  success 'installed apt packages'
+}
+
+install_mise () {
+  if command -v mise > /dev/null || [ -x "$HOME/.local/bin/mise" ]; then
+    success 'mise already installed'
+    return
+  fi
+
+  info 'installing mise'
+  curl -fsSL https://mise.run | sh
+  success 'installed mise'
+}
+
+install_neovim () {
+  if command -v nvim > /dev/null || [ -x "$HOME/.local/bin/nvim" ]; then
+    success 'neovim already installed'
+    return
+  fi
+
+  local arch
+  case "$(uname -m)" in
+    x86_64) arch=x86_64 ;;
+    aarch64 | arm64) arch=arm64 ;;
+    *) fail "no neovim build for $(uname -m)" ;;
+  esac
+
+  # apt's neovim is usually too old for the config in this repo
+  info 'installing neovim'
+  mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
+  curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-$arch.tar.gz" \
+    | tar -xz -C "$HOME/.local/opt"
+  ln -s "$HOME/.local/opt/nvim-linux-$arch/bin/nvim" "$HOME/.local/bin/nvim"
+  success 'installed neovim'
+}
+
+clone () {
+  local repo=$1 dst=$2
+
+  if [ -d "$dst" ]; then
+    success "$(basename "$dst") already installed"
+    return
+  fi
+
+  git clone --quiet --depth=1 "https://github.com/$repo.git" "$dst"
+  success "installed $(basename "$dst")"
+}
+
+install_oh_my_zsh () {
+  local omz="$HOME/.oh-my-zsh"
+
+  clone ohmyzsh/ohmyzsh "$omz"
+  clone zsh-users/zsh-autosuggestions "$omz/custom/plugins/zsh-autosuggestions"
+  clone spaceship-prompt/spaceship-prompt "$omz/custom/themes/spaceship-prompt"
+  ln -sf spaceship-prompt/spaceship.zsh-theme "$omz/custom/themes/spaceship.zsh-theme"
+}
+
+link () {
+  local src="$DOTFILES/$1" dst=$2
+
+  if [ "$(readlink -f "$dst")" = "$src" ]; then
+    success "$dst already linked"
+  elif [ -e "$dst" ] || [ -L "$dst" ]; then
+    warn "$dst already exists, leaving it alone"
+  else
+    mkdir -p "$(dirname "$dst")"
+    ln -s "$src" "$dst"
+    success "linked $dst"
+  fi
+}
+
+link_dotfiles () {
+  link zsh/rc.zsh "$HOME/.zshrc"
+  link tmux/tmux.conf "$HOME/.tmux.conf"
+  link nvim "$HOME/.config/nvim"
+  link mise "$HOME/.config/mise"
+  link opencode "$HOME/.config/opencode"
+
+  # ~/.local/bin also holds other binaries here, so link scripts individually
+  link scripts/tmux-sessionizer "$HOME/.local/bin/tmux-sessionizer"
+}
+
+create_env_file () {
+  if [ -f "$HOME/.env.sh" ]; then
+    success "$HOME/.env.sh already exists"
+  else
+    echo "export DOTFILES=\"$DOTFILES\"" > "$HOME/.env.sh"
+    chmod 600 "$HOME/.env.sh"
+    success "created $HOME/.env.sh"
+  fi
+}
+
+set_login_shell () {
+  local user zsh_path
+  user=$(id -un)
+  zsh_path=$(command -v zsh) || fail 'zsh is not installed'
+
+  if [ "$(getent passwd "$user" | cut -d: -f7)" = "$zsh_path" ]; then
+    success 'zsh is already the login shell'
+  else
+    sudo chsh -s "$zsh_path" "$user"
+    success 'login shell set to zsh, log out and back in to use it'
+  fi
+}
+
+skip_system=false
+case "${1:-}" in
+  '') ;;
+  --skip-system) skip_system=true ;;
+  *) fail "unknown option: $1" ;;
+esac
+
+[ "$(uname -s)" = Linux ] || fail 'this script is for Linux, use ./install/bootstrap on macOS'
+[ "$(id -u)" -ne 0 ] || fail 'run this as your normal user, it calls sudo when needed'
+
+if [ "$skip_system" = false ]; then
+  command -v apt-get > /dev/null || fail 'only apt-based distros are supported'
+  install_packages
+fi
+
+install_mise
+install_neovim
+install_oh_my_zsh
+link_dotfiles
+create_env_file
+
+if [ "$skip_system" = false ]; then
+  set_login_shell
+fi
+
+success 'All installed!'
