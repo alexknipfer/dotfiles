@@ -121,10 +121,42 @@ vim.o.shiftwidth = 2
 vim.g.copilot_no_tab_map = true
 
 -- Colorscheme
+local rex = require("rex_theme")
+
 require("rose-pine").setup({
-	variant = "auto",
+	variant = "main",
+	palette = { main = rex.static_noir.palette },
+	groups = {
+		border = "border",
+		error = "love",
+		warn = "gold",
+		info = "iris",
+		hint = "foam",
+		ok = "leaf",
+		note = "pine",
+		todo = "rose",
+		git_add = "pine",
+		git_change = "gold",
+		git_delete = "love",
+	},
+	highlight_groups = {
+		Cursor = { fg = "cursor_text", bg = "cursor" },
+		TermCursor = { fg = "cursor_text", bg = "cursor" },
+		-- inherit = false is required: rose-pine's default Visual has blend = 15,
+		-- and merging would blend the grey selection back toward the background.
+		Visual = { fg = "selection_text", bg = "selection", inherit = false },
+	},
 })
 vim.cmd("colorscheme rose-pine")
+
+-- rose-pine's terminal slots do not follow ANSI order; set Rex's exact order.
+for i, color in ipairs(rex.static_noir.ansi) do
+	vim.g["terminal_color_" .. (i - 1)] = color
+end
+
+-- By default, guicursor uses the host terminal's cursor color (Rex's red).
+-- Referencing the Cursor group makes Neovim set the terminal cursor color.
+vim.opt.guicursor = "n-v-c-sm:block-Cursor,i-ci-ve:ver25-Cursor,r-cr-o:hor20-Cursor,t:block-blinkon500-blinkoff500-TermCursor"
 
 -- Mini.nvim immediate setups
 require("mini.notify").setup()
@@ -489,17 +521,17 @@ later(function()
 	require("package-info").setup({
 		highlights = {
 			up_to_date = {
-				fg = "#0DB9D7",
+				fg = "#74cfd1",
 			},
 			outdated = {
-				fg = "#d19a66",
+				fg = "#e6c15c",
 			},
 		},
 		package_manager = "pnpm",
 	})
 
-	vim.cmd([[highlight PackageInfoUpToDateVersion guifg=]] .. "#0DB9D7")
-	vim.cmd([[highlight PackageInfoOutdatedVersion guifg=]] .. "#d19a66")
+	vim.cmd([[highlight PackageInfoUpToDateVersion guifg=]] .. "#74cfd1")
+	vim.cmd([[highlight PackageInfoOutdatedVersion guifg=]] .. "#e6c15c")
 end)
 
 later(function()
