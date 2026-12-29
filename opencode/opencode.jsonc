@@ -35,5 +35,19 @@
         "pool": true
       }
     }
-  }
+  },
+  "agents": {
+    "plan": {
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "docs/plans/*",
+          "effect": "allow"
+        }
+      ]
+    }
+  },
+  "plugins": [
+    "./plugins/plan-files"
+  ]
 }
