@@ -48,6 +48,7 @@
     }
   },
   "plugins": [
-    "./plugins/plan-files"
+    "./plugins/plan-files",
+    "./plugins/machine-mcp"
   ]
 }
